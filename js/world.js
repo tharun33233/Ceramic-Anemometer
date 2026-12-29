@@ -197,6 +197,14 @@ export class World {
     if (nx < 0 || nx >= this.cols || ny < 0 || ny >= this.rows) return false;
     if (this.isWall(nx, ny)) return false;
 
+    const unstableBridge = this.bridges.find(
+      (br) => br.x === nx && br.y === ny && !this.isBridgeStable(br.pairId)
+    );
+    if (unstableBridge) {
+      assets?.playTone(150, 0.08, "sawtooth", 0.06);
+      return false;
+    }
+
     const shield = this.getShieldAt(nx, ny);
     if (shield) {
       const sx = nx + dx;
@@ -211,7 +219,16 @@ export class World {
       if (blocked) return false;
       shield.x = sx;
       shield.y = sy;
-      assets?.playTone(180, 0.06, "sine", 0.07);
+      const sock = this.sockets.find((s) => s.x === sx && s.y === sy);
+      if (sock) {
+        if (shield.polarity === sock.polarity) {
+          assets?.playTone(720, 0.1, "triangle", 0.09);
+        } else {
+          assets?.playTone(160, 0.12, "sawtooth", 0.07);
+        }
+      } else {
+        assets?.playTone(180, 0.06, "sine", 0.07);
+      }
     }
 
     this.player.x = nx;
@@ -411,10 +428,22 @@ export class World {
     for (const sock of this.sockets) {
       const sx = sock.x * TILE_SIZE;
       const sy = sock.y * TILE_SIZE;
+      const occupant = this.getShieldAt(sock.x, sock.y);
+      const isValid = occupant && occupant.polarity === sock.polarity;
+      const isInvalid = occupant && occupant.polarity !== sock.polarity;
+
       ctx.save();
-      ctx.strokeStyle = sock.polarity === "+" ? "#e89b3c" : "#57c4c9";
-      ctx.lineWidth = 2;
-      ctx.setLineDash([4, 3]);
+      if (isValid) {
+        ctx.strokeStyle = "#57c4c9";
+        ctx.setLineDash([]);
+      } else if (isInvalid) {
+        ctx.strokeStyle = "#ff6b6b";
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = sock.polarity === "+" ? "#e89b3c" : "#57c4c9";
+        ctx.setLineDash([4, 3]);
+      }
+      ctx.lineWidth = 2.5;
       ctx.strokeRect(sx + 6, sy + 6, TILE_SIZE - 12, TILE_SIZE - 12);
       ctx.fillStyle = sock.polarity === "+" ? "#e89b3c" : "#57c4c9";
       ctx.font = "bold 14px sans-serif";
@@ -433,6 +462,10 @@ export class World {
       ctx.strokeStyle = stable ? "#57c4c9" : "#c86d51";
       ctx.lineWidth = 2;
       ctx.strokeRect(bx + 2, by + 6, TILE_SIZE - 4, TILE_SIZE - 12);
+      ctx.fillStyle = stable ? "#57c4c9" : "#ffb49e";
+      ctx.font = "bold 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(stable ? "LOCKED" : "GAP", bx + TILE_SIZE / 2, by + TILE_SIZE / 2 + 3);
       ctx.restore();
     }
 
