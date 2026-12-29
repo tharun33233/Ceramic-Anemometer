@@ -54,7 +54,7 @@ const LEVELS = [
       "#.G....#..~....#",
       "#..##.....~..B.#",
       "#.S....#..~..S.#",
-      "#..B...#..~....#",
+      "#..B..V#..~....#",
       "#..V...#..~..G.#",
       "################"
     ]
@@ -250,13 +250,19 @@ export class World {
     const base = this.gustActive ? this.gustStrength : Math.round(this.gustStrength * 0.4);
     const v0 = this.vanes[0];
     const v1 = this.vanes[1] || this.vanes[0];
+    const v2 = this.vanes[2];
     const factor = (v) => (v ? 0.5 + 0.5 * Math.abs(Math.cos(v.angleOffset)) : 1);
     const west = Math.round(base * factor(v0));
     const east = Math.round(base * factor(v1));
+    const hasThree = this.vanes.length >= 3;
+    const center = hasThree ? Math.round(base * factor(v2)) : west;
+    const equal = hasThree ? west === center && center === east : west === east;
     return {
       west,
+      center,
       east,
-      equal: west === east,
+      hasThree,
+      equal,
       minTarget: Math.round(base * 0.5),
       maxTarget: base
     };
@@ -592,9 +598,12 @@ export class World {
       ctx.stroke();
     }
 
-    // Dual-tower wind-speed gauges
+    // Multi-tower wind-speed gauges
     const gauges = this.getTowerWindSpeeds();
     this.#renderTowerGauge(ctx, 14, 10, "W-TOWER", gauges.west, gauges.equal);
+    if (gauges.hasThree) {
+      this.#renderTowerGauge(ctx, (this.cols * TILE_SIZE) / 2 - 52, 10, "C-TOWER", gauges.center, gauges.equal);
+    }
     this.#renderTowerGauge(ctx, this.cols * TILE_SIZE - 118, 10, "E-TOWER", gauges.east, gauges.equal);
 
     if (gauges.equal) {
@@ -602,7 +611,7 @@ export class World {
       ctx.fillStyle = "rgba(87, 196, 201, 0.9)";
       ctx.font = "bold 11px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("GAUGES EQUALIZED", (this.cols * TILE_SIZE) / 2, 24);
+      ctx.fillText("GAUGES EQUALIZED", (this.cols * TILE_SIZE) / 2, gauges.hasThree ? 50 : 24);
       ctx.restore();
     }
   }

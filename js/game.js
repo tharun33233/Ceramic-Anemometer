@@ -320,7 +320,10 @@ export class Game {
     const windPct = Math.min(100, Math.round((gauges.west / 25) * 100));
     this.ui.windBar.style.width = `${windPct}%`;
     const eqLabel = gauges.equal ? "EQUAL" : "UNEQUAL";
-    this.ui.wind.textContent = `W:${gauges.west} E:${gauges.east} m/s (${eqLabel} · ${gauges.minTarget}-${gauges.maxTarget})`;
+    const towerText = gauges.hasThree
+      ? `W:${gauges.west} C:${gauges.center} E:${gauges.east}`
+      : `W:${gauges.west} E:${gauges.east}`;
+    this.ui.wind.textContent = `${towerText} m/s (${eqLabel} · ${gauges.minTarget}-${gauges.maxTarget})`;
 
     const activeRotor = this.world.selectedVane || this.world.vanes[0];
     const rotorDeg = activeRotor ? Math.round(((activeRotor.angleOffset * 180) / Math.PI) % 360) : 0;
