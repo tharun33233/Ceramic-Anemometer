@@ -103,6 +103,7 @@ export class Game {
 
       if (tx < 0 || tx >= this.world.cols || ty < 0 || ty >= this.world.rows) return;
       if (this.world.selectOrRotateVaneAt(tx, ty, this.assets)) return;
+      if (this.world.selectBlockAt(tx, ty, this.assets)) return;
 
       const dx = tx - this.world.player.x;
       const dy = ty - this.world.player.y;
@@ -325,8 +326,12 @@ export class Game {
     const rotorDeg = activeRotor ? Math.round(((activeRotor.angleOffset * 180) / Math.PI) % 360) : 0;
     this.ui.rotor.textContent = `${rotorDeg}°`;
 
-    const polarityIdx = (this.world.levelIndex + (activeRotor ? Math.round(rotorDeg / 90) : 0)) % 2;
-    this.ui.polarity.textContent = polarityIdx === 0 ? "+ KILN" : "- GLAZE";
+    if (this.world.selectedBlock) {
+      this.ui.polarity.textContent = this.world.selectedBlock.polarity === "+" ? "+ KILN" : "- GLAZE";
+    } else {
+      const polarityIdx = (this.world.levelIndex + (activeRotor ? Math.round(rotorDeg / 90) : 0)) % 2;
+      this.ui.polarity.textContent = polarityIdx === 0 ? "+ KILN" : "- GLAZE";
+    }
 
     this.ui.crack.classList.remove("safe", "warn", "danger");
     if (thermal <= 30) {

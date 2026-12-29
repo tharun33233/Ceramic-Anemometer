@@ -81,6 +81,9 @@ export class World {
     this.movingCracks = [];
     this.crackStepTimer = 0;
     this.shields = [];
+    this.sockets = [];
+    this.bridges = [];
+    this.selectedBlock = null;
     this.shards = [];
     this.braziers = [];
     this.vanes = [];
@@ -107,7 +110,8 @@ export class World {
           this.player.visualX = x;
           this.player.visualY = y;
         } else if (ch === "S") {
-          this.shields.push({ x, y });
+          const polarity = this.shields.length % 2 === 0 ? "+" : "-";
+          this.shields.push({ x, y, polarity });
         } else if (ch === "G") {
           this.shards.push({ x, y, collected: false });
         } else if (ch === "B") {
@@ -127,7 +131,27 @@ export class World {
     if (index >= 1) {
       this.movingCracks.push({ x: 3, y: 4, dx: 1, minX: 2, maxX: 6 });
       this.movingCracks.push({ x: 12, y: 4, dx: -1, minX: 9, maxX: 13 });
+      this.sockets.push({ x: 4, y: 5, polarity: "+", pairId: 1 });
+      this.sockets.push({ x: 10, y: 5, polarity: "-", pairId: 1 });
+      this.bridges.push({ x: 7, y: 4, pairId: 1 });
     }
+  }
+
+  isBridgeStable(pairId) {
+    const pairSockets = this.sockets.filter((s) => s.pairId === pairId);
+    if (pairSockets.length === 0) return true;
+    return pairSockets.every((sock) => {
+      const blk = this.getShieldAt(sock.x, sock.y);
+      return blk && blk.polarity === sock.polarity;
+    });
+  }
+
+  selectBlockAt(tx, ty, assets) {
+    const blk = this.getShieldAt(tx, ty);
+    if (!blk) return false;
+    this.selectedBlock = blk;
+    assets?.playTone(blk.polarity === "+" ? 520 : 400, 0.06, "triangle", 0.06);
+    return true;
   }
 
   #createParticles(count) {
@@ -384,8 +408,49 @@ export class World {
       }
     }
 
+    for (const sock of this.sockets) {
+      const sx = sock.x * TILE_SIZE;
+      const sy = sock.y * TILE_SIZE;
+      ctx.save();
+      ctx.strokeStyle = sock.polarity === "+" ? "#e89b3c" : "#57c4c9";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(sx + 6, sy + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+      ctx.fillStyle = sock.polarity === "+" ? "#e89b3c" : "#57c4c9";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(sock.polarity, sx + TILE_SIZE / 2, sy + TILE_SIZE / 2 + 5);
+      ctx.restore();
+    }
+
+    for (const br of this.bridges) {
+      const stable = this.isBridgeStable(br.pairId);
+      const bx = br.x * TILE_SIZE;
+      const by = br.y * TILE_SIZE;
+      ctx.save();
+      ctx.fillStyle = stable ? "rgba(87, 196, 201, 0.35)" : "rgba(200, 109, 81, 0.18)";
+      ctx.fillRect(bx + 2, by + 6, TILE_SIZE - 4, TILE_SIZE - 12);
+      ctx.strokeStyle = stable ? "#57c4c9" : "#c86d51";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx + 2, by + 6, TILE_SIZE - 4, TILE_SIZE - 12);
+      ctx.restore();
+    }
+
     for (const sh of this.shields) {
-      ctx.drawImage(sprites.shield, sh.x * TILE_SIZE, sh.y * TILE_SIZE);
+      const sx = sh.x * TILE_SIZE;
+      const sy = sh.y * TILE_SIZE;
+      ctx.drawImage(sprites.shield, sx, sy);
+      ctx.save();
+      ctx.fillStyle = sh.polarity === "+" ? "#e89b3c" : "#57c4c9";
+      ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(sh.polarity, sx + TILE_SIZE / 2, sy + TILE_SIZE / 2 + 6);
+      if (this.selectedBlock === sh) {
+        ctx.strokeStyle = "#e9e2d0";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx + 2, sy + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      }
+      ctx.restore();
     }
 
     for (const v of this.vanes) {
