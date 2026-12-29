@@ -81,7 +81,15 @@ export class World {
     this.braziers = [];
     this.vanes = [];
     this.exit = { x: 0, y: 0 };
-    this.player = { x: 1, y: 1, thermal: 100, facing: { x: 1, y: 0 } };
+    this.player = {
+      x: 1,
+      y: 1,
+      visualX: 1,
+      visualY: 1,
+      thermal: 100,
+      facing: { x: 1, y: 0 }
+    };
+    this.selectedVane = null;
 
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++) {
@@ -91,6 +99,8 @@ export class World {
         else if (ch === "P") {
           this.player.x = x;
           this.player.y = y;
+          this.player.visualX = x;
+          this.player.visualY = y;
         } else if (ch === "S") {
           this.shields.push({ x, y });
         } else if (ch === "G") {
@@ -98,7 +108,7 @@ export class World {
         } else if (ch === "B") {
           this.braziers.push({ x, y });
         } else if (ch === "V") {
-          this.vanes.push({ x, y, spin: 0, active: false });
+          this.vanes.push({ x, y, spin: 0, angleOffset: 0, active: false });
         } else if (ch === "E") {
           this.exit = { x, y };
         }
@@ -188,10 +198,38 @@ export class World {
     return allShards && allVanes;
   }
 
+  selectOrRotateVaneAt(tx, ty, assets) {
+    const vane = this.vanes.find((v) => v.x === tx && v.y === ty);
+    if (!vane) return false;
+    this.selectedVane = vane;
+    vane.angleOffset = (vane.angleOffset + Math.PI / 2) % (Math.PI * 2);
+    assets?.playTone(540, 0.06, "triangle", 0.07);
+    return true;
+  }
+
+  rotateNearestVane(assets) {
+    let target = this.selectedVane;
+    if (!target) {
+      target = this.vanes.find(
+        (v) => Math.abs(v.x - this.player.x) + Math.abs(v.y - this.player.y) <= 2
+      );
+    }
+    if (!target) return false;
+    this.selectedVane = target;
+    target.angleOffset = (target.angleOffset + Math.PI / 2) % (Math.PI * 2);
+    assets?.playTone(540, 0.06, "triangle", 0.07);
+    return true;
+  }
+
   update(dt) {
     this.windTimer += dt;
     const cycle = this.windTimer % 7;
     this.gustActive = cycle < 5;
+
+    // Smoothly interpolate player visual marker
+    const lerp = Math.min(1, dt * 16);
+    this.player.visualX += (this.player.x - this.player.visualX) * lerp;
+    this.player.visualY += (this.player.y - this.player.visualY) * lerp;
 
     for (const vane of this.vanes) {
       const exposed = this.isTileExposedToWind(vane.x, vane.y);
@@ -262,9 +300,16 @@ export class World {
     for (const v of this.vanes) {
       const cx = v.x * TILE_SIZE + TILE_SIZE / 2;
       const cy = v.y * TILE_SIZE + TILE_SIZE / 2;
+      if (this.selectedVane === v) {
+        ctx.strokeStyle = "#e89b3c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(v.spin);
+      ctx.rotate(v.spin + v.angleOffset);
       ctx.strokeStyle = v.active ? "#57c4c9" : "#9aa4b2";
       ctx.lineWidth = 3;
       for (let i = 0; i < 3; i++) {
@@ -290,9 +335,18 @@ export class World {
     ctx.lineWidth = 2.5;
     ctx.strokeRect(ex + 4, ey + 4, TILE_SIZE - 8, TILE_SIZE - 8);
 
-    // Player: go652 ceramic automaton
-    const pcx = this.player.x * TILE_SIZE + TILE_SIZE / 2;
-    const pcy = this.player.y * TILE_SIZE + TILE_SIZE / 2;
+    // Player: go652 ceramic automaton with clear directional marker
+    const pcx = this.player.visualX * TILE_SIZE + TILE_SIZE / 2;
+    const pcy = this.player.visualY * TILE_SIZE + TILE_SIZE / 2;
+
+    // Outer thermal ring
+    ctx.strokeStyle = this.player.thermal > 30 ? "rgba(232, 155, 60, 0.7)" : "rgba(122, 184, 217, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(pcx, pcy, 19, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Ceramic body
     ctx.fillStyle = "#e9e2d0";
     ctx.beginPath();
     ctx.arc(pcx, pcy, 15, 0, Math.PI * 2);
@@ -301,9 +355,10 @@ export class World {
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    // Facing visor / cup-rotor indicator
     ctx.fillStyle = this.player.thermal > 30 ? "#e89b3c" : "#57c4c9";
     ctx.beginPath();
-    ctx.arc(pcx + this.player.facing.x * 5, pcy + this.player.facing.y * 5, 5, 0, Math.PI * 2);
+    ctx.arc(pcx + this.player.facing.x * 6, pcy + this.player.facing.y * 6, 5, 0, Math.PI * 2);
     ctx.fill();
 
     // Wind streaks

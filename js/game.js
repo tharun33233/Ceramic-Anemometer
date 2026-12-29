@@ -9,6 +9,7 @@ export class Game {
 
     this.state = "MENU"; // MENU | PLAYING | PAUSED | GAMEOVER | VICTORY
     this.lastTime = 0;
+    this.lastMoveAt = 0;
     this.rafId = null;
 
     this.ui = {
@@ -62,20 +63,44 @@ export class Game {
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
         e.preventDefault();
       }
-      if (key === "p") {
+      if (key === "p" || key === "escape") {
         this.togglePause();
         return;
       }
-      if (key === "r" && (this.state === "PLAYING" || this.state === "GAMEOVER")) {
+      if (key === "r" && (this.state === "PLAYING" || this.state === "GAMEOVER" || this.state === "PAUSED")) {
         this.restartSector();
         return;
       }
       if (this.state !== "PLAYING") return;
 
+      if (key === "e" || key === "q" || key === " ") {
+        if (!e.repeat) this.world.rotateNearestVane(this.assets);
+        return;
+      }
+
       if (key === "w" || key === "arrowup") this.#move(0, -1);
       else if (key === "s" || key === "arrowdown") this.#move(0, 1);
       else if (key === "a" || key === "arrowleft") this.#move(-1, 0);
       else if (key === "d" || key === "arrowright") this.#move(1, 0);
+    });
+
+    this.canvas.addEventListener("click", (e) => {
+      if (this.state !== "PLAYING") return;
+      this.assets.unlockAudio();
+      const rect = this.canvas.getBoundingClientRect();
+      const scaleX = (this.world.cols * TILE_SIZE) / rect.width;
+      const scaleY = (this.world.rows * TILE_SIZE) / rect.height;
+      const tx = Math.floor(((e.clientX - rect.left) * scaleX) / TILE_SIZE);
+      const ty = Math.floor(((e.clientY - rect.top) * scaleY) / TILE_SIZE);
+
+      if (tx < 0 || tx >= this.world.cols || ty < 0 || ty >= this.world.rows) return;
+      if (this.world.selectOrRotateVaneAt(tx, ty, this.assets)) return;
+
+      const dx = tx - this.world.player.x;
+      const dy = ty - this.world.player.y;
+      if (Math.abs(dx) + Math.abs(dy) === 1) {
+        this.#move(dx, dy);
+      }
     });
 
     this.ui.btnStart.addEventListener("click", () => {
@@ -160,6 +185,12 @@ export class Game {
   }
 
   #move(dx, dy) {
+    if (this.state !== "PLAYING") return;
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+    const now = performance.now();
+    if (now - this.lastMoveAt < 95) return;
+    this.lastMoveAt = now;
+
     const moved = this.world.tryMovePlayer(dx, dy, this.assets);
     if (!moved) return;
 
