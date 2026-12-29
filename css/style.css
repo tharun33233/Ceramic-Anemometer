@@ -78,11 +78,52 @@ body {
   overflow: hidden;
 }
 
+.bar-track.short {
+  width: 68px;
+}
+
 .bar-fill {
   width: 100%;
   height: 100%;
   background: linear-gradient(90deg, var(--terracotta), var(--kiln-amber));
   transition: width 0.12s linear;
+}
+
+.bar-fill.wind-fill {
+  background: linear-gradient(90deg, var(--glaze-cyan), var(--frost-blue));
+}
+
+.hud-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border: 1px solid transparent;
+}
+
+.hud-badge.safe {
+  color: var(--glaze-cyan);
+  border-color: rgba(87, 196, 201, 0.35);
+  background: rgba(87, 196, 201, 0.1);
+}
+
+.hud-badge.warn {
+  color: var(--kiln-amber);
+  border-color: rgba(232, 155, 60, 0.45);
+  background: rgba(232, 155, 60, 0.14);
+}
+
+.hud-badge.danger {
+  color: #ffb49e;
+  border-color: rgba(200, 109, 81, 0.7);
+  background: rgba(200, 109, 81, 0.25);
+  animation: crackPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes crackPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 .hud-btn {

@@ -18,6 +18,10 @@ export class Game {
       thermalText: document.getElementById("hud-thermal-text"),
       shards: document.getElementById("hud-shards"),
       wind: document.getElementById("hud-wind"),
+      windBar: document.getElementById("hud-wind-bar"),
+      rotor: document.getElementById("hud-rotor"),
+      polarity: document.getElementById("hud-polarity"),
+      crack: document.getElementById("hud-crack"),
       overlay: document.getElementById("overlay"),
       overlayTitle: document.getElementById("overlay-title"),
       overlayDesc: document.getElementById("overlay-desc"),
@@ -287,14 +291,38 @@ export class Game {
     const thermal = Math.round(this.world.player.thermal);
     const collected = this.world.shards.filter((s) => s.collected).length;
     const total = this.world.shards.length;
+    const activeVanes = this.world.vanes.filter((v) => v.active).length;
+    const totalVanes = this.world.vanes.length;
+    const gateText = this.world.isGateOpen() ? "OPEN" : "SEALED";
 
     this.ui.level.textContent = `${this.world.levelIndex + 1} / ${this.world.totalLevels}`;
     this.ui.thermalBar.style.width = `${thermal}%`;
     this.ui.thermalText.textContent = `${thermal}%`;
-    this.ui.shards.textContent = `${collected} / ${total}`;
-    this.ui.wind.textContent = this.world.gustActive
-      ? `${this.world.windDir.label} GUST`
-      : "CALM";
+    this.ui.shards.textContent = `${collected}/${total} · ${activeVanes}/${totalVanes}V · ${gateText}`;
+
+    const windSpeed = this.world.gustActive ? this.world.gustStrength : Math.round(this.world.gustStrength * 0.25);
+    const windPct = Math.min(100, Math.round((windSpeed / 25) * 100));
+    this.ui.windBar.style.width = `${windPct}%`;
+    this.ui.wind.textContent = `${windSpeed} m/s ${this.world.windDir.label}`;
+
+    const activeRotor = this.world.selectedVane || this.world.vanes[0];
+    const rotorDeg = activeRotor ? Math.round(((activeRotor.angleOffset * 180) / Math.PI) % 360) : 0;
+    this.ui.rotor.textContent = `${rotorDeg}°`;
+
+    const polarityIdx = (this.world.levelIndex + (activeRotor ? Math.round(rotorDeg / 90) : 0)) % 2;
+    this.ui.polarity.textContent = polarityIdx === 0 ? "+ KILN" : "- GLAZE";
+
+    this.ui.crack.classList.remove("safe", "warn", "danger");
+    if (thermal <= 30) {
+      this.ui.crack.textContent = "CRACK RISK";
+      this.ui.crack.classList.add("danger");
+    } else if (thermal <= 60) {
+      this.ui.crack.textContent = "STRAIN";
+      this.ui.crack.classList.add("warn");
+    } else {
+      this.ui.crack.textContent = "SAFE";
+      this.ui.crack.classList.add("safe");
+    }
   }
 
   start() {
