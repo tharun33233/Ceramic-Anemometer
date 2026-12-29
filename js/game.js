@@ -43,6 +43,15 @@ export class Game {
     this.#bindEvents();
     this.resize();
     this.#syncHud();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("autostart") === "1") {
+      this.world.loadLevel(0);
+      this.resize();
+      this.state = "PLAYING";
+      this.ui.mainMenu.classList.remove("visible");
+      this.#hideOverlay();
+    }
   }
 
   #bindEvents() {
@@ -103,9 +112,7 @@ export class Game {
     });
 
     this.ui.menuTutorial.addEventListener("click", () => {
-      this.assets.unlockAudio();
-      this.assets.playTone(420, 0.06, "triangle", 0.06);
-      this.#showMenuPanel(this.ui.menuTutorialPanel);
+      window.location.href = "tutorial.html";
     });
 
     this.ui.menuSettings.addEventListener("click", () => {

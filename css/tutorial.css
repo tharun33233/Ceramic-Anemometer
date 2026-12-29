@@ -1,0 +1,138 @@
+.tutorial-body {
+  overflow-y: auto;
+  height: auto;
+  min-height: 100%;
+}
+
+.tutorial-shell {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 18px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.tutorial-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  background: rgba(29, 34, 42, 0.92);
+  border: 1px solid rgba(232, 155, 60, 0.3);
+  border-radius: 14px;
+}
+
+.tutorial-header h1 {
+  font-size: 1.55rem;
+  color: var(--ceramic-ivory);
+}
+
+.tutorial-top-actions,
+.tutorial-footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  width: auto;
+  min-width: 150px;
+}
+
+.tutorial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.manual-card {
+  background: linear-gradient(180deg, rgba(35, 31, 30, 0.92), rgba(24, 26, 32, 0.95));
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.manual-card h2 {
+  font-size: 1.05rem;
+  color: var(--kiln-amber);
+}
+
+.manual-card p {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.diagram-box {
+  height: 96px;
+  background: rgba(14, 17, 22, 0.72);
+  border: 1px solid rgba(233, 226, 208, 0.1);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diagram-svg {
+  width: 160px;
+  height: 90px;
+}
+
+.controls-diagram {
+  gap: 28px;
+}
+
+.key-cluster,
+.mouse-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.key-row {
+  display: flex;
+  gap: 4px;
+}
+
+.diag-caption {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.mouse-icon {
+  width: 28px;
+  height: 40px;
+  border: 2px solid var(--ceramic-ivory);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 16px 1fr;
+  overflow: hidden;
+}
+
+.mouse-left {
+  border-right: 1px solid var(--ceramic-ivory);
+  border-bottom: 1px solid var(--ceramic-ivory);
+  background: rgba(232, 155, 60, 0.45);
+}
+
+.mouse-right {
+  border-bottom: 1px solid var(--ceramic-ivory);
+}
+
+.tutorial-footer {
+  justify-content: center;
+  padding-top: 8px;
+}
