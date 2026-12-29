@@ -44,18 +44,19 @@ const LEVELS = [
     ]
   },
   {
-    name: "Terrace III: Kiln Gale",
+    name: "Level 3: Glaze Cooling Gallery",
     windDir: { x: -1, y: 0, label: "WEST" },
-    gustStrength: 22,
+    gustStrength: 20,
     grid: [
-      "############",
-      "#E..V..#..P#",
-      "#...#..S...#",
-      "#.G.#..#..B#",
-      "#...S..#...#",
-      "#.V....S.G.#",
-      "#...B..#...#",
-      "############"
+      "################",
+      "#E..V..#..~..P.#",
+      "#..##..#..~..S.#",
+      "#.G....#..~....#",
+      "#..##.....~..B.#",
+      "#.S....#..~..S.#",
+      "#..B...#..~....#",
+      "#..V...#..~..G.#",
+      "################"
     ]
   }
 ];
@@ -78,6 +79,7 @@ export class World {
 
     this.walls = new Set();
     this.cracks = new Set();
+    this.glazeChannels = new Set();
     this.movingCracks = [];
     this.crackStepTimer = 0;
     this.shields = [];
@@ -104,6 +106,7 @@ export class World {
         const key = `${x},${y}`;
         if (ch === "#") this.walls.add(key);
         else if (ch === "C") this.cracks.add(key);
+        else if (ch === "~") this.glazeChannels.add(key);
         else if (ch === "P") {
           this.player.x = x;
           this.player.y = y;
@@ -371,6 +374,17 @@ export class World {
 
         if (this.isWall(x, y)) {
           ctx.drawImage(sprites.wall, px, py);
+        } else if (this.glazeChannels.has(`${x},${y}`)) {
+          ctx.fillStyle = "rgba(87, 196, 201, 0.18)";
+          ctx.fillRect(px + 6, py, TILE_SIZE - 12, TILE_SIZE);
+          ctx.strokeStyle = "rgba(87, 196, 201, 0.45)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px + 12, py + 4);
+          ctx.lineTo(px + 12, py + TILE_SIZE - 4);
+          ctx.moveTo(px + TILE_SIZE - 12, py + 4);
+          ctx.lineTo(px + TILE_SIZE - 12, py + TILE_SIZE - 4);
+          ctx.stroke();
         } else if (this.cracks.has(`${x},${y}`)) {
           ctx.save();
           ctx.strokeStyle = this.gustActive ? "#e89b3c" : "#c86d51";
