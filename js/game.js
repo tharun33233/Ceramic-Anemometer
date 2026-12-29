@@ -7,9 +7,14 @@ export class Game {
     this.assets = assets;
     this.world = new World(0);
 
-    this.state = "MENU"; // MENU | PLAYING | PAUSED | GAMEOVER | VICTORY
+    this.state = "MENU"; // MENU | PLAYING | PAUSED | LEVEL_COMPLETE | GAMEOVER | VICTORY
     this.score = 0;
-    this.unlockedLevel = this.#loadUnlockedLevel();
+    const save = this.#loadSave();
+    this.unlockedLevel = save.unlockedLevel;
+    this.completedLevels = new Set(save.completedLevels);
+    this.bestScore = save.bestScore;
+    this.assets.muted = save.muted;
+    this.assets.setVolume(save.volume);
     this.equalizedAwarded = false;
     this.lastTime = 0;
     this.lastMoveAt = 0;
@@ -47,8 +52,16 @@ export class Game {
       exitReturn: document.getElementById("exit-return"),
       settingAudio: document.getElementById("setting-audio"),
       settingVolume: document.getElementById("setting-volume"),
-      settingGlow: document.getElementById("setting-glow")
+      settingGlow: document.getElementById("setting-glow"),
+      settingReset: document.getElementById("setting-reset")
     };
+
+    if (this.ui.settingAudio) this.ui.settingAudio.checked = !save.muted;
+    if (this.ui.settingVolume) this.ui.settingVolume.value = String(Math.round(save.volume * 100));
+    if (this.ui.settingGlow) {
+      this.ui.settingGlow.checked = save.glow;
+      this.ui.mainMenu.classList.toggle("no-glow", !save.glow);
+    }
 
     this.#bindEvents();
     this.resize();
@@ -186,17 +199,39 @@ export class Game {
     this.ui.settingAudio.addEventListener("change", (e) => {
       this.assets.muted = !e.target.checked;
       this.assets.setVolume(this.assets.volume);
+      this.#saveState();
     });
 
     if (this.ui.settingVolume) {
       this.ui.settingVolume.addEventListener("input", (e) => {
         this.assets.setVolume(Number(e.target.value) / 100);
+        this.#saveState();
       });
     }
 
     this.ui.settingGlow.addEventListener("change", (e) => {
       this.ui.mainMenu.classList.toggle("no-glow", !e.target.checked);
+      this.#saveState();
     });
+
+    if (this.ui.settingReset) {
+      this.ui.settingReset.addEventListener("click", () => {
+        if (window.confirm("Reset all saved progress, unlocked sectors, and best score?")) {
+          this.unlockedLevel = 1;
+          this.completedLevels.clear();
+          this.bestScore = 0;
+          this.score = 0;
+          try {
+            localStorage.removeItem("go652_save_v1");
+            localStorage.removeItem("go652_unlocked_level");
+          } catch {
+            // ignore storage errors
+          }
+          this.world.loadLevel(0);
+          this.#syncHud();
+        }
+      });
+    }
 
     document.querySelectorAll(".dpad-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -230,8 +265,10 @@ export class Game {
         const thermalBonus = Math.round(this.world.player.thermal) * 10;
         const shardBonus = this.world.shards.length * 150;
         this.score += thermalBonus + shardBonus;
+        this.completedLevels.add(this.world.levelIndex + 1);
         this.unlockedLevel = Math.max(this.unlockedLevel, this.world.levelIndex + 2);
-        this.#saveUnlockedLevel(this.unlockedLevel);
+        this.bestScore = Math.max(this.bestScore, this.score);
+        this.#saveState();
         this.state = "LEVEL_COMPLETE";
         this.#showOverlay(
           `${this.world.name} Complete`,
@@ -243,6 +280,9 @@ export class Game {
         const thermalBonus = Math.round(this.world.player.thermal) * 15;
         const shardBonus = this.world.shards.length * 200;
         this.score += thermalBonus + shardBonus;
+        this.completedLevels.add(this.world.levelIndex + 1);
+        this.bestScore = Math.max(this.bestScore, this.score);
+        this.#saveState();
         this.state = "VICTORY";
         this.#showOverlay(
           "Master Kiln Calibrated",
@@ -371,17 +411,38 @@ export class Game {
     }
   }
 
-  #loadUnlockedLevel() {
+  #loadSave() {
+    const defaults = {
+      unlockedLevel: 1,
+      completedLevels: [],
+      bestScore: 0,
+      muted: false,
+      volume: 0.7,
+      glow: true
+    };
     try {
-      return Math.max(1, Number(localStorage.getItem("go652_unlocked_level")) || 1);
+      const raw = localStorage.getItem("go652_save_v1");
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      return { ...defaults, ...parsed };
     } catch {
-      return 1;
+      return defaults;
     }
   }
 
-  #saveUnlockedLevel(lvl) {
+  #saveState() {
     try {
-      localStorage.setItem("go652_unlocked_level", String(lvl));
+      localStorage.setItem(
+        "go652_save_v1",
+        JSON.stringify({
+          unlockedLevel: this.unlockedLevel,
+          completedLevels: Array.from(this.completedLevels),
+          bestScore: this.bestScore,
+          muted: this.assets.muted,
+          volume: this.assets.volume,
+          glow: this.ui.settingGlow ? this.ui.settingGlow.checked : true
+        })
+      );
     } catch {
       // ignore storage errors
     }
