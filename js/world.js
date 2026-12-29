@@ -211,7 +211,8 @@ export class World {
   isGateOpen() {
     const allShards = this.shards.every((s) => s.collected);
     const allVanes = this.vanes.every((v) => v.active);
-    return allShards && allVanes;
+    const gauges = this.getTowerWindSpeeds();
+    return allShards && allVanes && gauges.equal;
   }
 
   selectOrRotateVaneAt(tx, ty, assets, dir = 1) {
@@ -413,6 +414,15 @@ export class World {
     const gauges = this.getTowerWindSpeeds();
     this.#renderTowerGauge(ctx, 14, 10, "W-TOWER", gauges.west, gauges.equal);
     this.#renderTowerGauge(ctx, this.cols * TILE_SIZE - 118, 10, "E-TOWER", gauges.east, gauges.equal);
+
+    if (gauges.equal) {
+      ctx.save();
+      ctx.fillStyle = "rgba(87, 196, 201, 0.9)";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("GAUGES EQUALIZED", (this.cols * TILE_SIZE) / 2, 24);
+      ctx.restore();
+    }
   }
 
   #renderTowerGauge(ctx, x, y, label, speed, equal) {
