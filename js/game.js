@@ -118,6 +118,9 @@ export class Game {
       } else if (this.state === "GAMEOVER") {
         this.restartSector();
         return;
+      } else if (this.state === "LEVEL_COMPLETE") {
+        this.world.loadLevel(this.world.levelIndex + 1);
+        this.resize();
       }
       this.state = "PLAYING";
       this.#hideOverlay();
@@ -209,8 +212,16 @@ export class Game {
     ) {
       this.assets.playTone(880, 0.16, "triangle", 0.1);
       if (this.world.levelIndex + 1 < this.world.totalLevels) {
-        this.world.loadLevel(this.world.levelIndex + 1);
-        this.resize();
+        const thermalBonus = Math.round(this.world.player.thermal) * 10;
+        const shardBonus = this.world.shards.length * 150;
+        const totalScore = thermalBonus + shardBonus;
+        this.state = "LEVEL_COMPLETE";
+        this.#showOverlay(
+          `${this.world.name} Complete`,
+          `Gauges Equalized! Thermal Core: ${Math.round(this.world.player.thermal)}% (+${thermalBonus}) · Shards: ${this.world.shards.length} (+${shardBonus}) · Total Score: ${totalScore}`,
+          "NEXT LEVEL",
+          true
+        );
       } else {
         this.state = "VICTORY";
         this.#showOverlay(
