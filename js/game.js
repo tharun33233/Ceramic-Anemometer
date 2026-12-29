@@ -77,8 +77,12 @@ export class Game {
       }
       if (this.state !== "PLAYING") return;
 
-      if (key === "e" || key === "q" || key === " ") {
-        if (!e.repeat) this.world.rotateNearestVane(this.assets);
+      if (key === "e" || key === " ") {
+        if (!e.repeat) this.world.rotateNearestVane(this.assets, 1);
+        return;
+      }
+      if (key === "q") {
+        if (!e.repeat) this.world.rotateNearestVane(this.assets, -1);
         return;
       }
 
@@ -300,10 +304,11 @@ export class Game {
     this.ui.thermalText.textContent = `${thermal}%`;
     this.ui.shards.textContent = `${collected}/${total} · ${activeVanes}/${totalVanes}V · ${gateText}`;
 
-    const windSpeed = this.world.gustActive ? this.world.gustStrength : Math.round(this.world.gustStrength * 0.25);
-    const windPct = Math.min(100, Math.round((windSpeed / 25) * 100));
+    const gauges = this.world.getTowerWindSpeeds();
+    const windPct = Math.min(100, Math.round((gauges.west / 25) * 100));
     this.ui.windBar.style.width = `${windPct}%`;
-    this.ui.wind.textContent = `${windSpeed} m/s ${this.world.windDir.label}`;
+    const eqLabel = gauges.equal ? "EQUAL" : "UNEQUAL";
+    this.ui.wind.textContent = `W:${gauges.west} E:${gauges.east} m/s (${eqLabel} · ${gauges.minTarget}-${gauges.maxTarget})`;
 
     const activeRotor = this.world.selectedVane || this.world.vanes[0];
     const rotorDeg = activeRotor ? Math.round(((activeRotor.angleOffset * 180) / Math.PI) % 360) : 0;

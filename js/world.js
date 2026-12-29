@@ -192,33 +192,54 @@ export class World {
     return true;
   }
 
+  getTowerWindSpeeds() {
+    const base = this.gustActive ? this.gustStrength : Math.round(this.gustStrength * 0.4);
+    const v0 = this.vanes[0];
+    const v1 = this.vanes[1] || this.vanes[0];
+    const factor = (v) => (v ? 0.5 + 0.5 * Math.abs(Math.cos(v.angleOffset)) : 1);
+    const west = Math.round(base * factor(v0));
+    const east = Math.round(base * factor(v1));
+    return {
+      west,
+      east,
+      equal: west === east,
+      minTarget: Math.round(base * 0.5),
+      maxTarget: base
+    };
+  }
+
   isGateOpen() {
     const allShards = this.shards.every((s) => s.collected);
     const allVanes = this.vanes.every((v) => v.active);
     return allShards && allVanes;
   }
 
-  selectOrRotateVaneAt(tx, ty, assets) {
+  selectOrRotateVaneAt(tx, ty, assets, dir = 1) {
     const vane = this.vanes.find((v) => v.x === tx && v.y === ty);
     if (!vane) return false;
     this.selectedVane = vane;
-    vane.angleOffset = (vane.angleOffset + Math.PI / 2) % (Math.PI * 2);
-    assets?.playTone(540, 0.06, "triangle", 0.07);
+    this.#stepVaneAngle(vane, dir, assets);
     return true;
   }
 
-  rotateNearestVane(assets) {
+  rotateNearestVane(assets, dir = 1) {
     let target = this.selectedVane;
     if (!target) {
       target = this.vanes.find(
         (v) => Math.abs(v.x - this.player.x) + Math.abs(v.y - this.player.y) <= 2
-      );
+      ) || this.vanes[0];
     }
     if (!target) return false;
     this.selectedVane = target;
-    target.angleOffset = (target.angleOffset + Math.PI / 2) % (Math.PI * 2);
-    assets?.playTone(540, 0.06, "triangle", 0.07);
+    this.#stepVaneAngle(target, dir, assets);
     return true;
+  }
+
+  #stepVaneAngle(vane, dir, assets) {
+    const step = Math.PI / 4; // 45-degree consistent increment
+    const twoPi = Math.PI * 2;
+    vane.angleOffset = (((vane.angleOffset + dir * step) % twoPi) + twoPi) % twoPi;
+    assets?.playTone(dir > 0 ? 560 : 480, 0.06, "triangle", 0.07);
   }
 
   update(dt) {
@@ -300,13 +321,30 @@ export class World {
     for (const v of this.vanes) {
       const cx = v.x * TILE_SIZE + TILE_SIZE / 2;
       const cy = v.y * TILE_SIZE + TILE_SIZE / 2;
-      if (this.selectedVane === v) {
-        ctx.strokeStyle = "#e89b3c";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-        ctx.stroke();
+      const isSelected = this.selectedVane === v;
+
+      // Visual angle guide ring & pointer
+      ctx.strokeStyle = isSelected ? "#e89b3c" : "rgba(233, 226, 208, 0.25)";
+      ctx.lineWidth = isSelected ? 2 : 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ax = cx + Math.cos(v.angleOffset) * 20;
+      const ay = cy + Math.sin(v.angleOffset) * 20;
+      ctx.fillStyle = isSelected ? "#e89b3c" : "#57c4c9";
+      ctx.beginPath();
+      ctx.arc(ax, ay, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isSelected) {
+        const deg = Math.round(((v.angleOffset * 180) / Math.PI) % 360);
+        ctx.fillStyle = "#e89b3c";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${deg}°`, cx, cy - 23);
       }
+
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(v.spin + v.angleOffset);
@@ -370,5 +408,25 @@ export class World {
       ctx.lineTo(p.x + this.windDir.x * p.len, p.y + this.windDir.y * p.len);
       ctx.stroke();
     }
+
+    // Dual-tower wind-speed gauges
+    const gauges = this.getTowerWindSpeeds();
+    this.#renderTowerGauge(ctx, 14, 10, "W-TOWER", gauges.west, gauges.equal);
+    this.#renderTowerGauge(ctx, this.cols * TILE_SIZE - 118, 10, "E-TOWER", gauges.east, gauges.equal);
+  }
+
+  #renderTowerGauge(ctx, x, y, label, speed, equal) {
+    ctx.save();
+    ctx.fillStyle = "rgba(20, 23, 28, 0.85)";
+    ctx.strokeStyle = equal ? "#57c4c9" : "rgba(233, 226, 208, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x, y, 104, 26);
+    ctx.strokeRect(x, y, 104, 26);
+
+    ctx.fillStyle = equal ? "#57c4c9" : "#e9e2d0";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`${label}: ${speed} m/s`, x + 7, y + 16);
+    ctx.restore();
   }
 }
