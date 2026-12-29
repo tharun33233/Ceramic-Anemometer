@@ -58,6 +58,23 @@ const LEVELS = [
       "#..V...#..~..G.#",
       "################"
     ]
+  },
+  {
+    name: "Level 4: Master Kiln Control Room",
+    windDir: { x: 1, y: 0, label: "EAST" },
+    gustStrength: 22,
+    grid: [
+      "################",
+      "#P..S..#..V...E#",
+      "#..V...#..##...#",
+      "#..##.....B..S.#",
+      "#..G...#.......#",
+      "#..B...#..##...#",
+      "#..S...#..G....#",
+      "#..V...#..V..S.#",
+      "#......#.......#",
+      "################"
+    ]
   }
 ];
 
@@ -144,6 +161,11 @@ export class World {
       this.coolingVents.push({ x: 5, y: 3 });
       this.coolingVents.push({ x: 12, y: 3 });
       this.routeTimer = 60;
+    }
+    if (index >= 3) {
+      this.sockets.push({ x: 5, y: 7, polarity: "+", pairId: 2 });
+      this.sockets.push({ x: 11, y: 7, polarity: "-", pairId: 2 });
+      this.bridges.push({ x: 7, y: 8, pairId: 2 });
     }
   }
 
@@ -261,14 +283,23 @@ export class World {
     const factor = (v) => (v ? 0.5 + 0.5 * Math.abs(Math.cos(v.angleOffset)) : 1);
     const west = Math.round(base * factor(v0));
     const east = Math.round(base * factor(v1));
-    const hasThree = this.vanes.length >= 3;
-    const center = hasThree ? Math.round(base * factor(v2)) : west;
-    const equal = hasThree ? west === center && center === east : west === east;
+    const hasThree = this.vanes.length === 3;
+    const hasFour = this.vanes.length >= 4;
+    const center = hasThree || hasFour ? Math.round(base * factor(v2)) : west;
+    const v3 = this.vanes[3];
+    const fourth = hasFour ? Math.round(base * factor(v3)) : east;
+    const equal = hasFour
+      ? west === center && center === east && east === fourth
+      : hasThree
+        ? west === center && center === east
+        : west === east;
     return {
       west,
       center,
       east,
+      fourth,
       hasThree,
+      hasFour,
       equal,
       minTarget: Math.round(base * 0.5),
       maxTarget: base
