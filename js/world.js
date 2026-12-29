@@ -85,6 +85,8 @@ export class World {
     this.shields = [];
     this.sockets = [];
     this.bridges = [];
+    this.coolingVents = [];
+    this.routeTimer = 60;
     this.selectedBlock = null;
     this.shards = [];
     this.braziers = [];
@@ -137,6 +139,11 @@ export class World {
       this.sockets.push({ x: 4, y: 5, polarity: "+", pairId: 1 });
       this.sockets.push({ x: 10, y: 5, polarity: "-", pairId: 1 });
       this.bridges.push({ x: 7, y: 4, pairId: 1 });
+    }
+    if (index >= 2) {
+      this.coolingVents.push({ x: 5, y: 3 });
+      this.coolingVents.push({ x: 12, y: 3 });
+      this.routeTimer = 60;
     }
   }
 
@@ -308,6 +315,9 @@ export class World {
     this.windTimer += dt;
     const cycle = this.windTimer % 7;
     this.gustActive = cycle < 5;
+    if (this.levelIndex >= 2 && this.routeTimer > 0) {
+      this.routeTimer = Math.max(0, this.routeTimer - dt);
+    }
 
     // Smoothly interpolate player visual marker
     const lerp = Math.min(1, dt * 16);
@@ -341,9 +351,12 @@ export class World {
     const onMovingCrack = this.movingCracks.some(
       (mc) => mc.x === this.player.x && mc.y === this.player.y
     );
+    const onVent =
+      this.coolingVents.some((v) => v.x === this.player.x && v.y === this.player.y) &&
+      this.windTimer % 8 >= 5;
     if (onBrazier) {
       this.player.thermal = Math.min(100, this.player.thermal + 28 * dt);
-    } else if (onMovingCrack) {
+    } else if (onMovingCrack || onVent) {
       this.player.thermal = Math.max(0, this.player.thermal - 26 * dt);
     } else if (onCrack && this.gustActive) {
       this.player.thermal = Math.max(0, this.player.thermal - (this.gustStrength + 12) * dt);
@@ -433,6 +446,23 @@ export class World {
       ctx.lineTo(mx + 30, my + 18);
       ctx.lineTo(mx + 42, my + 36);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const v of this.coolingVents) {
+      const vx = v.x * TILE_SIZE + TILE_SIZE / 2;
+      const vy = v.y * TILE_SIZE + TILE_SIZE / 2;
+      const venting = this.windTimer % 8 >= 5;
+      ctx.save();
+      ctx.strokeStyle = venting ? "#7ab8d9" : "rgba(122, 184, 217, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(vx, vy, 12, 0, Math.PI * 2);
+      ctx.stroke();
+      if (venting) {
+        ctx.fillStyle = "rgba(122, 184, 217, 0.28)";
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -612,6 +642,14 @@ export class World {
       ctx.font = "bold 11px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("GAUGES EQUALIZED", (this.cols * TILE_SIZE) / 2, gauges.hasThree ? 50 : 24);
+      ctx.restore();
+    }
+    if (this.levelIndex >= 2) {
+      ctx.save();
+      ctx.fillStyle = this.routeTimer > 10 ? "#57c4c9" : "#ffb49e";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`COOLING ROUTE: ${Math.ceil(this.routeTimer)}s`, (this.cols * TILE_SIZE) / 2, 66);
       ctx.restore();
     }
   }
