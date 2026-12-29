@@ -498,7 +498,16 @@ export class World {
     }
 
     for (const b of this.braziers) {
-      ctx.drawImage(sprites.brazier, b.x * TILE_SIZE, b.y * TILE_SIZE);
+      const bx = b.x * TILE_SIZE;
+      const by = b.y * TILE_SIZE;
+      const pulse = 0.14 + 0.08 * Math.sin(this.windTimer * 4);
+      ctx.save();
+      ctx.fillStyle = `rgba(232, 155, 60, ${pulse.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(bx + TILE_SIZE / 2, by + TILE_SIZE / 2, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(sprites.brazier, bx, by);
     }
 
     for (const s of this.shards) {

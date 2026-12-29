@@ -8,12 +8,16 @@ export class Game {
     this.world = new World(0);
 
     this.state = "MENU"; // MENU | PLAYING | PAUSED | GAMEOVER | VICTORY
+    this.score = 0;
+    this.unlockedLevel = this.#loadUnlockedLevel();
+    this.equalizedAwarded = false;
     this.lastTime = 0;
     this.lastMoveAt = 0;
     this.rafId = null;
 
     this.ui = {
       level: document.getElementById("hud-level"),
+      score: document.getElementById("hud-score"),
       thermalBar: document.getElementById("hud-thermal-bar"),
       thermalText: document.getElementById("hud-thermal-text"),
       shards: document.getElementById("hud-shards"),
@@ -42,6 +46,7 @@ export class Game {
       settingsBack: document.getElementById("settings-back"),
       exitReturn: document.getElementById("exit-return"),
       settingAudio: document.getElementById("setting-audio"),
+      settingVolume: document.getElementById("setting-volume"),
       settingGlow: document.getElementById("setting-glow")
     };
 
@@ -121,6 +126,7 @@ export class Game {
         return;
       } else if (this.state === "LEVEL_COMPLETE") {
         this.world.loadLevel(this.world.levelIndex + 1);
+        this.equalizedAwarded = false;
         this.resize();
       }
       this.state = "PLAYING";
@@ -140,6 +146,7 @@ export class Game {
 
     this.ui.menuPlay.addEventListener("click", () => {
       this.assets.unlockAudio();
+      this.assets.startKilnAmbience();
       this.assets.playTone(520, 0.09, "triangle", 0.08);
       this.world.loadLevel(0);
       this.resize();
@@ -178,7 +185,14 @@ export class Game {
 
     this.ui.settingAudio.addEventListener("change", (e) => {
       this.assets.muted = !e.target.checked;
+      this.assets.setVolume(this.assets.volume);
     });
+
+    if (this.ui.settingVolume) {
+      this.ui.settingVolume.addEventListener("input", (e) => {
+        this.assets.setVolume(Number(e.target.value) / 100);
+      });
+    }
 
     this.ui.settingGlow.addEventListener("change", (e) => {
       this.ui.mainMenu.classList.toggle("no-glow", !e.target.checked);
@@ -215,22 +229,24 @@ export class Game {
       if (this.world.levelIndex + 1 < this.world.totalLevels) {
         const thermalBonus = Math.round(this.world.player.thermal) * 10;
         const shardBonus = this.world.shards.length * 150;
-        const totalScore = thermalBonus + shardBonus;
+        this.score += thermalBonus + shardBonus;
+        this.unlockedLevel = Math.max(this.unlockedLevel, this.world.levelIndex + 2);
+        this.#saveUnlockedLevel(this.unlockedLevel);
         this.state = "LEVEL_COMPLETE";
         this.#showOverlay(
           `${this.world.name} Complete`,
-          `Gauges Equalized! Thermal Core: ${Math.round(this.world.player.thermal)}% (+${thermalBonus}) · Shards: ${this.world.shards.length} (+${shardBonus}) · Total Score: ${totalScore}`,
+          `Gauges Equalized! Thermal Core: ${Math.round(this.world.player.thermal)}% (+${thermalBonus}) · Shards: ${this.world.shards.length} (+${shardBonus}) · Total Score: ${this.score}`,
           "NEXT LEVEL",
           true
         );
       } else {
         const thermalBonus = Math.round(this.world.player.thermal) * 15;
         const shardBonus = this.world.shards.length * 200;
-        const totalScore = thermalBonus + shardBonus;
+        this.score += thermalBonus + shardBonus;
         this.state = "VICTORY";
         this.#showOverlay(
           "Master Kiln Calibrated",
-          `go652 mastered all 4 sectors! Final Thermal: ${Math.round(this.world.player.thermal)}% (+${thermalBonus}) · Shards: ${this.world.shards.length} (+${shardBonus}) · Total Score: ${totalScore}`,
+          `go652 mastered all 4 sectors! Final Thermal: ${Math.round(this.world.player.thermal)}% (+${thermalBonus}) · Shards: ${this.world.shards.length} (+${shardBonus}) · Total Score: ${this.score}`,
           "PLAY AGAIN",
           false
         );
@@ -315,6 +331,7 @@ export class Game {
     const gateText = this.world.isGateOpen() ? "OPEN" : "SEALED";
 
     this.ui.level.textContent = `${this.world.levelIndex + 1} / ${this.world.totalLevels}`;
+    if (this.ui.score) this.ui.score.textContent = `${this.score}`;
     this.ui.thermalBar.style.width = `${thermal}%`;
     this.ui.thermalText.textContent = `${thermal}%`;
     this.ui.shards.textContent = `${collected}/${total} · ${activeVanes}/${totalVanes}V · ${gateText}`;
@@ -354,6 +371,22 @@ export class Game {
     }
   }
 
+  #loadUnlockedLevel() {
+    try {
+      return Math.max(1, Number(localStorage.getItem("go652_unlocked_level")) || 1);
+    } catch {
+      return 1;
+    }
+  }
+
+  #saveUnlockedLevel(lvl) {
+    try {
+      localStorage.setItem("go652_unlocked_level", String(lvl));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   start() {
     this.lastTime = performance.now();
     const loop = (now) => {
@@ -362,12 +395,26 @@ export class Game {
 
       if (this.state === "PLAYING") {
         this.world.update(dt);
+        if (!this.equalizedAwarded && this.world.getTowerWindSpeeds().equal) {
+          this.equalizedAwarded = true;
+          this.score += 150;
+          this.assets.playGaugeConfirm();
+        }
         if (this.world.player.thermal <= 0) {
           this.state = "GAMEOVER";
           this.assets.playTone(130, 0.25, "sawtooth", 0.08);
           this.#showOverlay(
             "Ceramic Fracture",
-            "Your thermal core froze in the gale. Retry the sector and use shields to block the wind.",
+            "Thermal Crack Failure: Your thermal core froze in the gale. Shelter behind shields and reheat at braziers.",
+            "RETRY",
+            false
+          );
+        } else if (this.world.levelIndex >= 2 && this.world.routeTimer <= 0) {
+          this.state = "GAMEOVER";
+          this.assets.playTone(130, 0.25, "sawtooth", 0.08);
+          this.#showOverlay(
+            "Cooling Route Closed",
+            "Passage Sealed: The cooling route timer expired before go652 reached the exit. Equalize gauges and lock bridges sooner.",
             "RETRY",
             false
           );

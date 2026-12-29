@@ -7,6 +7,9 @@ export class AssetManager {
     this.sprites = {};
     this.audioCtx = null;
     this.muted = false;
+    this.volume = 0.7;
+    this.ambienceNode = null;
+    this.ambienceGain = null;
   }
 
   async loadAll() {
@@ -95,14 +98,44 @@ export class AssetManager {
     }
   }
 
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val)));
+    if (this.ambienceGain && this.audioCtx) {
+      this.ambienceGain.gain.setTargetAtTime(
+        this.muted ? 0 : 0.025 * this.volume,
+        this.audioCtx.currentTime,
+        0.05
+      );
+    }
+  }
+
+  startKilnAmbience() {
+    if (!this.audioCtx || this.ambienceNode || this.audioCtx.state !== "running") return;
+    const osc = this.audioCtx.createOscillator();
+    const gain = this.audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(58, this.audioCtx.currentTime);
+    gain.gain.setValueAtTime(this.muted ? 0 : 0.025 * this.volume, this.audioCtx.currentTime);
+    osc.connect(gain);
+    gain.connect(this.audioCtx.destination);
+    osc.start();
+    this.ambienceNode = osc;
+    this.ambienceGain = gain;
+  }
+
+  playGaugeConfirm() {
+    this.playTone(587.33, 0.09, "triangle", 0.08);
+    setTimeout(() => this.playTone(880, 0.14, "triangle", 0.08), 70);
+  }
+
   playTone(freq, duration = 0.08, type = "triangle", volume = 0.08) {
-    if (this.muted || !this.audioCtx || this.audioCtx.state !== "running") return;
+    if (this.muted || this.volume <= 0 || !this.audioCtx || this.audioCtx.state !== "running") return;
     const now = this.audioCtx.currentTime;
     const osc = this.audioCtx.createOscillator();
     const gain = this.audioCtx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(volume, now);
+    gain.gain.setValueAtTime(volume * this.volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(this.audioCtx.destination);
