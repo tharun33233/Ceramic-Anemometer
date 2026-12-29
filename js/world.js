@@ -78,6 +78,8 @@ export class World {
 
     this.walls = new Set();
     this.cracks = new Set();
+    this.movingCracks = [];
+    this.crackStepTimer = 0;
     this.shields = [];
     this.shards = [];
     this.braziers = [];
@@ -121,6 +123,11 @@ export class World {
     this.windTimer = 0;
     this.gustActive = true;
     this.particles = this.#createParticles(42);
+
+    if (index >= 1) {
+      this.movingCracks.push({ x: 3, y: 4, dx: 1, minX: 2, maxX: 6 });
+      this.movingCracks.push({ x: 12, y: 4, dx: -1, minX: 9, maxX: 13 });
+    }
   }
 
   #createParticles(count) {
@@ -266,9 +273,27 @@ export class World {
       }
     }
 
+    this.crackStepTimer += dt;
+    if (this.crackStepTimer >= 2.2) {
+      this.crackStepTimer = 0;
+      for (const mc of this.movingCracks) {
+        let nx = mc.x + mc.dx;
+        if (nx > mc.maxX || nx < mc.minX) {
+          mc.dx *= -1;
+          nx = mc.x + mc.dx;
+        }
+        mc.x = nx;
+      }
+    }
+
     const onCrack = this.cracks.has(`${this.player.x},${this.player.y}`);
+    const onMovingCrack = this.movingCracks.some(
+      (mc) => mc.x === this.player.x && mc.y === this.player.y
+    );
     if (onBrazier) {
       this.player.thermal = Math.min(100, this.player.thermal + 28 * dt);
+    } else if (onMovingCrack) {
+      this.player.thermal = Math.max(0, this.player.thermal - 26 * dt);
     } else if (onCrack && this.gustActive) {
       this.player.thermal = Math.max(0, this.player.thermal - (this.gustStrength + 12) * dt);
     } else if (this.isTileExposedToWind(this.player.x, this.player.y)) {
@@ -317,6 +342,36 @@ export class World {
           ctx.restore();
         }
       }
+    }
+
+    for (const mc of this.movingCracks) {
+      // Next-tile warning indicator
+      let nextX = mc.x + mc.dx;
+      if (nextX > mc.maxX || nextX < mc.minX) nextX = mc.x - mc.dx;
+      const wx = nextX * TILE_SIZE;
+      const wy = mc.y * TILE_SIZE;
+      ctx.save();
+      ctx.strokeStyle = "rgba(232, 155, 60, 0.75)";
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wx + 4, wy + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+      ctx.restore();
+
+      // Active moving crack
+      const mx = mc.x * TILE_SIZE;
+      const my = mc.y * TILE_SIZE;
+      ctx.save();
+      ctx.fillStyle = "rgba(200, 109, 81, 0.22)";
+      ctx.fillRect(mx + 2, my + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      ctx.strokeStyle = "#ffb49e";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(mx + 6, my + 12);
+      ctx.lineTo(mx + 20, my + 26);
+      ctx.lineTo(mx + 30, my + 18);
+      ctx.lineTo(mx + 42, my + 36);
+      ctx.stroke();
+      ctx.restore();
     }
 
     for (const b of this.braziers) {
