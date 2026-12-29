@@ -3,55 +3,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>go652: Ceramic Anemometer</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <title>G0652: Ceramic Anemometer</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
     <header id="hud" aria-label="Game status">
       <div class="hud-group">
-        <span class="hud-label">UNIT</span>
-        <span class="hud-value">go652</span>
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value">1 / 4</span>
       </div>
       <div class="hud-group">
-        <span class="hud-label">SECTOR</span>
-        <span id="hud-level" class="hud-value">1 / 4</span>
+        <span class="hud-label">LIVES</span>
+        <span id="hud-lives" class="hud-value">3</span>
       </div>
       <div class="hud-group">
         <span class="hud-label">SCORE</span>
         <span id="hud-score" class="hud-value">0</span>
       </div>
       <div class="hud-group">
-        <span class="hud-label">THERMAL CORE</span>
+        <span class="hud-label">THERMAL</span>
         <div class="bar-track" aria-label="Thermal Core">
           <div id="hud-thermal-bar" class="bar-fill"></div>
         </div>
         <span id="hud-thermal-text" class="hud-value">100%</span>
       </div>
       <div class="hud-group">
-        <span class="hud-label">WIND GAUGE</span>
-        <div class="bar-track short" aria-label="Wind Speed">
-          <div id="hud-wind-bar" class="bar-fill wind-fill"></div>
-        </div>
-        <span id="hud-wind" class="hud-value">0 m/s</span>
+        <span class="hud-label">GAUGES</span>
+        <span id="hud-wind" class="hud-value">W:0 E:0</span>
       </div>
       <div class="hud-group">
         <span class="hud-label">ROTOR</span>
         <span id="hud-rotor" class="hud-value">0°</span>
       </div>
       <div class="hud-group">
-        <span class="hud-label">POLARITY</span>
-        <span id="hud-polarity" class="hud-value">+ KILN</span>
-      </div>
-      <div class="hud-group">
-        <span class="hud-label">SHELL</span>
-        <span id="hud-crack" class="hud-badge safe">SAFE</span>
+        <span class="hud-label">BRIDGE</span>
+        <span id="hud-bridge" class="hud-value">N/A</span>
       </div>
       <div class="hud-group">
         <span class="hud-label">OBJECTIVE</span>
-        <span id="hud-shards" class="hud-value">0/2 · SEALED</span>
+        <span id="hud-objective" class="hud-value">0/2 · LOCKED</span>
       </div>
-      <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
+      <div class="hud-actions">
+        <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
+        <button id="btn-restart" class="hud-btn" type="button" title="Restart (R)">RESTART</button>
+      </div>
     </header>
 
     <main id="stage-wrap">
@@ -61,34 +57,52 @@
         <div class="kiln-glow" aria-hidden="true"></div>
         <div class="kiln-card">
           <p class="eyebrow">OBSERVATORY 652 // KILN CHAMBER</p>
-          <h1 class="kiln-title">go652: Ceramic Anemometer</h1>
-          <p class="kiln-subtitle">A 2D Survival Puzzle of Wind, Glaze &amp; Porcelain</p>
+          <h1 class="kiln-title">G0652: Ceramic Anemometer</h1>
+          <p class="kiln-subtitle">2D Survival Puzzle of Wind, Glaze &amp; Porcelain</p>
 
           <div id="menu-home" class="menu-panel">
             <nav class="menu-nav" aria-label="Primary">
-              <button id="menu-play" class="kiln-btn primary" type="button">PLAY</button>
+              <button id="menu-play" class="kiln-btn primary" type="button">PLAY GAME</button>
               <button id="menu-tutorial" class="kiln-btn" type="button">TUTORIAL</button>
+              <button id="menu-levels" class="kiln-btn" type="button">LEVEL SELECTION</button>
+              <button id="menu-custom" class="kiln-btn" type="button">CHARACTER CUSTOMIZATION</button>
               <button id="menu-settings" class="kiln-btn" type="button">SETTINGS</button>
-              <button id="menu-exit" class="kiln-btn danger" type="button">EXIT</button>
             </nav>
           </div>
 
-          <div id="menu-tutorial-panel" class="menu-panel hidden">
-            <h2>Field Manual</h2>
-            <ul class="tutorial-list">
-              <li><strong>Wind &amp; Thermal Core:</strong> Freezing gusts drain your core. Stand leeward of walls or pushable <em>Ceramic Shields</em> to stay sheltered.</li>
-              <li><strong>Anemometer Vanes:</strong> Leave vanes exposed to the wind so they spin up and help unseal the exit gate.</li>
-              <li><strong>Braziers &amp; Shards:</strong> Rest by <em>Thermal Braziers</em> to restore heat, and collect all <em>Glaze Shards</em> to open the gate.</li>
-              <li><strong>Controls:</strong> <kbd>WASD</kbd> / <kbd>Arrows</kbd> to move &amp; push, <kbd>R</kbd> to reset sector, <kbd>P</kbd> to pause.</li>
-            </ul>
-            <button id="tutorial-back" class="kiln-btn" type="button">BACK TO KILN</button>
+          <div id="menu-levels-panel" class="menu-panel hidden">
+            <h2>Select Kiln Chamber</h2>
+            <div id="level-list" class="level-list"></div>
+            <button id="levels-back" class="kiln-btn" type="button">BACK TO MENU</button>
+          </div>
+
+          <div id="menu-custom-panel" class="menu-panel hidden">
+            <h2>Character Customization</h2>
+            <canvas id="char-preview" width="120" height="120" class="char-preview"></canvas>
+            <div class="custom-controls">
+              <label class="setting-row">
+                <span>Design</span>
+                <select id="custom-design">
+                  <option value="automaton">Kiln Automaton</option>
+                  <option value="sentinel">Glaze Sentinel</option>
+                  <option value="scout">Porcelain Scout</option>
+                </select>
+              </label>
+              <label class="setting-row">
+                <span>Shell Colour</span>
+                <input id="custom-color" type="color" value="#e9e2d0" />
+              </label>
+            </div>
+            <div class="overlay-actions">
+              <button id="custom-save" class="kiln-btn primary" type="button">SAVE &amp; BACK</button>
+            </div>
           </div>
 
           <div id="menu-settings-panel" class="menu-panel hidden">
             <h2>Kiln Settings</h2>
             <div class="settings-list">
               <label class="setting-row">
-                <span>Ceramic &amp; Wind Audio</span>
+                <span>Sound &amp; Music</span>
                 <input id="setting-audio" type="checkbox" checked />
               </label>
               <label class="setting-row">
@@ -101,13 +115,7 @@
               </label>
               <button id="setting-reset" class="kiln-btn danger" type="button">RESET PROGRESS</button>
             </div>
-            <button id="settings-back" class="kiln-btn" type="button">BACK TO KILN</button>
-          </div>
-
-          <div id="menu-exit-panel" class="menu-panel hidden">
-            <h2>Kiln Dormant</h2>
-            <p class="kiln-subtitle">Observatory 652 has been banked for the night. You may close this tab safely.</p>
-            <button id="exit-return" class="kiln-btn primary" type="button">REKINDLE KILN</button>
+            <button id="settings-back" class="kiln-btn" type="button">BACK TO MENU</button>
           </div>
         </div>
       </section>
@@ -118,9 +126,9 @@
           <h1 id="overlay-title">Paused</h1>
           <p id="overlay-desc">Thermal core stabilization on hold.</p>
           <div class="overlay-actions">
-            <button id="btn-start" class="primary-btn" type="button">RESUME</button>
-            <button id="btn-restart" class="secondary-btn hidden" type="button">RETRY SECTOR</button>
-            <button id="btn-menu" class="secondary-btn" type="button">MAIN MENU</button>
+            <button id="btn-overlay-primary" class="primary-btn" type="button">RESUME</button>
+            <button id="btn-overlay-replay" class="secondary-btn hidden" type="button">REPLAY</button>
+            <button id="btn-overlay-menu" class="secondary-btn" type="button">MAIN MENU</button>
           </div>
         </div>
       </div>
@@ -136,6 +144,6 @@
     </footer>
   </div>
 
-  <script src="js/bundle.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
