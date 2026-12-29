@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>go652: Ceramic Anemometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="hud" aria-label="Game status">
+      <div class="hud-group">
+        <span class="hud-label">UNIT</span>
+        <span class="hud-value">go652</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SECTOR</span>
+        <span id="hud-level" class="hud-value">1 / 3</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">THERMAL CORE</span>
+        <div class="bar-track" aria-label="Thermal Core">
+          <div id="hud-thermal-bar" class="bar-fill"></div>
+        </div>
+        <span id="hud-thermal-text" class="hud-value">100%</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SHARDS</span>
+        <span id="hud-shards" class="hud-value">0 / 3</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">WIND</span>
+        <span id="hud-wind" class="hud-value">CALM</span>
+      </div>
+      <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
+    </header>
+
+    <main id="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="overlay" class="overlay visible" role="dialog" aria-modal="true">
+        <div class="overlay-card">
+          <p class="eyebrow">SURVIVAL PUZZLE // OBSERVATORY 652</p>
+          <h1 id="overlay-title">go652: Ceramic Anemometer</h1>
+          <p id="overlay-desc">
+            Navigate the wind-swept porcelain terraces. Push ceramic shields to block freezing gusts,
+            spin up anemometer vanes to unseal gates, and collect all glaze shards before your thermal core cracks.
+          </p>
+          <div class="controls-hint">
+            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &amp; Push</span>
+            <span><kbd>R</kbd> Reset Sector</span>
+            <span><kbd>P</kbd> Pause</span>
+          </div>
+          <div class="overlay-actions">
+            <button id="btn-start" class="primary-btn" type="button">INITIATE RUN</button>
+            <button id="btn-restart" class="secondary-btn hidden" type="button">RETRY SECTOR</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="touch-controls" aria-label="Touch controls">
+      <button class="dpad-btn" data-dir="up" type="button" aria-label="Move Up">▲</button>
+      <div class="dpad-row">
+        <button class="dpad-btn" data-dir="left" type="button" aria-label="Move Left">◀</button>
+        <button class="dpad-btn" data-dir="down" type="button" aria-label="Move Down">▼</button>
+        <button class="dpad-btn" data-dir="right" type="button" aria-label="Move Right">▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
