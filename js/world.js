@@ -263,7 +263,8 @@ export class World {
     const allShards = this.shards.every((s) => s.collected);
     const allVanes = this.vanes.every((v) => v.active);
     const gauges = this.getTowerWindSpeeds();
-    return allShards && allVanes && gauges.equal;
+    const allBridgesStable = this.bridges.every((br) => this.isBridgeStable(br.pairId));
+    return allShards && allVanes && gauges.equal && allBridgesStable;
   }
 
   selectOrRotateVaneAt(tx, ty, assets, dir = 1) {
