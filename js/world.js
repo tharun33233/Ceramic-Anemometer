@@ -13,18 +13,18 @@ export const TILE_SIZE = 48;
  */
 const LEVELS = [
   {
-    name: "Terrace I: Leeward",
+    name: "Level 1: Pottery Kiln Workshop",
     windDir: { x: 1, y: 0, label: "EAST" },
-    gustStrength: 14,
+    gustStrength: 12,
     grid: [
-      "############",
-      "#P..S..G...#",
-      "#...#..#...#",
-      "#...#..S.V.#",
-      "#..B#......#",
-      "#...#..G..E#",
-      "#......#...#",
-      "############"
+      "##############",
+      "#P..S..#..G..#",
+      "#..B...#.....#",
+      "#..##.....V..#",
+      "#......#.....#",
+      "#..G...#..V.E#",
+      "#..S...#.....#",
+      "##############"
     ]
   },
   {
