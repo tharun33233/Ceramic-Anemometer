@@ -137,9 +137,9 @@ const LEVELS = [
       "##############",
       "#P..S..#..G..#",
       "#..B...#.....#",
-      "#..##.....V..#",
+      "#....V....V..#",
       "#......#.....#",
-      "#..G...#..V.E#",
+      "#..G...#....E#",
       "#..S...#.....#",
       "##############"
     ]
@@ -157,7 +157,7 @@ const LEVELS = [
       "#.........B....#",
       "#..S...#..##...#",
       "#..C...#...S..E#",
-      "#..G...V.......#",
+      "#..G....V......#",
       "################"
     ]
   },
@@ -168,13 +168,13 @@ const LEVELS = [
     crackInterval: 2.0,
     grid: [
       "################",
-      "#E..V..#..~..P.#",
+      "#E.....#.V~..P.#",
       "#..##..#..~..S.#",
       "#.G....#..~....#",
       "#..##.....~..B.#",
       "#.S....#..~..S.#",
-      "#..B..V#..~....#",
-      "#..V...#..~..G.#",
+      "#..B...#.V~....#",
+      "#......#.V~..G.#",
       "################"
     ]
   },
@@ -185,13 +185,13 @@ const LEVELS = [
     crackInterval: 1.5,
     grid: [
       "################",
-      "#P..S..#..V...E#",
-      "#..V...#..##...#",
+      "#P..S..#......E#",
+      "#..V.V.#..##...#",
       "#..##.....B..S.#",
       "#..G...#.......#",
       "#..B...#..##...#",
       "#..S...#..G....#",
-      "#..V...#..V..S.#",
+      "#..V.V.#.....S.#",
       "#..............#",
       "################"
     ]
@@ -229,6 +229,8 @@ class World {
     this.exit = { x: 0, y: 0 };
     this.spawn = { x: 1, y: 1 };
     this.player = { x: 1, y: 1, visualX: 1, visualY: 1, thermal: 100, facing: { x: 1, y: 0 } };
+    this.respawnProtection = 0;
+    this.routeTimer = index >= 2 ? 60 : 0;
     this.selectedVane = null;
     this.selectedBlock = null;
 
@@ -273,8 +275,8 @@ class World {
       this.movingCracks.push({ x: 3, y: 4, dx: 1, minX: 2, maxX: 6 });
       this.movingCracks.push({ x: 12, y: 4, dx: -1, minX: 9, maxX: 13 });
       this.sockets.push({ x: 4, y: 5, polarity: "+", pairId: 1 });
-      this.sockets.push({ x: 10, y: 5, polarity: "-", pairId: 1 });
-      this.bridges.push({ x: 7, y: 4, pairId: 1 });
+      this.sockets.push({ x: index === 1 || index >= 3 ? 12 : 10, y: 5, polarity: "-", pairId: 1 });
+      this.bridges.push({ x: 7, y: index >= 3 ? 3 : 4, pairId: 1 });
     }
     if (index >= 2) {
       this.coolingVents.push({ x: 5, y: 3 });
@@ -304,7 +306,8 @@ class World {
     let cx = tx - this.windDir.x;
     let cy = ty - this.windDir.y;
     while (cx >= 0 && cx < this.cols && cy >= 0 && cy < this.rows) {
-      if (this.isWall(cx, cy) || this.getShieldAt(cx, cy)) return false;
+      const perimeter = cx === 0 || cx === this.cols - 1 || cy === 0 || cy === this.rows - 1;
+      if ((this.isWall(cx, cy) && !perimeter) || this.getShieldAt(cx, cy)) return false;
       cx -= this.windDir.x;
       cy -= this.windDir.y;
     }
@@ -411,6 +414,10 @@ class World {
   update(dt) {
     this.windTimer += dt;
     this.gustActive = (this.windTimer % 7) < 5;
+    this.respawnProtection = Math.max(0, this.respawnProtection - dt);
+    if (this.levelIndex >= 2 && !this.isGateOpen()) {
+      this.routeTimer = Math.max(0, this.routeTimer - dt);
+    }
 
     const lerp = Math.min(1, dt * 16);
     this.player.visualX += (this.player.x - this.player.visualX) * lerp;
@@ -445,7 +452,9 @@ class World {
     const onCrack = this.cracks.has(`${this.player.x},${this.player.y}`);
     const onVent = this.coolingVents.some((v) => v.x === this.player.x && v.y === this.player.y) && (this.windTimer % 8 >= 5);
 
-    if (onBrazier) {
+    if (this.respawnProtection > 0) {
+      this.player.thermal = Math.min(100, this.player.thermal + 20 * dt);
+    } else if (onBrazier) {
       this.player.thermal = Math.min(100, this.player.thermal + 30 * dt);
     } else if (onMovingCrack || onVent) {
       this.player.thermal = Math.max(0, this.player.thermal - 26 * dt);
@@ -698,6 +707,10 @@ class Game {
       rotor: document.getElementById("hud-rotor"),
       bridge: document.getElementById("hud-bridge"),
       objective: document.getElementById("hud-objective"),
+      btnGuide: document.getElementById("btn-guide"),
+      assistant: document.getElementById("playing-assistant"),
+      assistantAdvice: document.getElementById("assistant-advice"),
+      assistantPlan: document.getElementById("assistant-plan"),
       btnPause: document.getElementById("btn-pause"),
       btnRestart: document.getElementById("btn-restart"),
       mainMenu: document.getElementById("main-menu"),
@@ -743,6 +756,10 @@ class Game {
     window.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) e.preventDefault();
+      if (key === "g" && !e.repeat) {
+        this.#toggleAssistant();
+        return;
+      }
       if (key === "p" || key === "escape") return this.togglePause();
       if (key === "r" && (this.state === "PLAYING" || this.state === "GAMEOVER" || this.state === "PAUSED")) {
         return this.restartLevel();
@@ -835,6 +852,8 @@ class Game {
 
     this.ui.btnPause.addEventListener("click", () => this.togglePause());
     this.ui.btnRestart.addEventListener("click", () => this.restartLevel());
+    this.ui.btnGuide.addEventListener("click", () => this.#toggleAssistant());
+    document.getElementById("btn-guide-close").addEventListener("click", () => this.#toggleAssistant(false));
 
     this.ui.btnOverlayPrimary.addEventListener("click", () => {
       if (this.state === "PAUSED") {
@@ -857,6 +876,7 @@ class Game {
   startLevel(index) {
     this.assets.unlockAudio();
     this.assets.startKilnAmbience();
+    if (!Number.isInteger(index) || index < 0 || index >= this.world.totalLevels) return;
     this.world.loadLevel(index);
     this.lives = 3;
     this.equalizedAwarded = false;
@@ -994,7 +1014,102 @@ class Game {
     this.ui.bridge.textContent = this.world.bridges.length === 0
       ? "N/A"
       : this.world.bridges.every((b) => this.world.isBridgeStable(b.pairId)) ? "LOCKED" : "GAP";
-    this.ui.objective.textContent = `${collected}/${this.world.shards.length} · ${this.world.isGateOpen() ? "OPEN" : "LOCKED"}`;
+    const routeText = this.world.levelIndex >= 2
+      ? ` · ROUTE ${Math.ceil(this.world.routeTimer)}s`
+      : "";
+    this.ui.objective.textContent = `${collected}/${this.world.shards.length} · ${this.world.isGateOpen() ? "OPEN" : "LOCKED"}${routeText}`;
+    const advice = this.#getAssistantAdvice();
+    if (this.ui.assistantAdvice.textContent !== advice) {
+      this.ui.assistantAdvice.textContent = advice;
+    }
+    const plan = this.#getLevelBriefing();
+    if (this.ui.assistantPlan.textContent !== plan) {
+      this.ui.assistantPlan.textContent = plan;
+    }
+  }
+
+  #getLevelBriefing() {
+    const briefings = [
+      "Training chamber · East wind. Collect both glaze shards on opposite sides of the divider. Use the opening in the middle to reach the far room, then activate both vanes, match the gauge readings, and enter the exit.",
+      "Bridge workshop · South wind. Collect both shards, then push the + and − shields onto their matching sockets to stabilize the middle bridge. Watch for moving cracks; activate both vanes and equalize the gauges before exiting.",
+      "Cooling corridor · West wind. The 60-second route begins immediately. Collect both shards, set the matching shields on the bridge sockets, and activate all three vanes. Avoid moving cracks and timed cooling vents; use the braziers to recover heat, then reach the upper-left exit.",
+      "Grand kiln · East wind. The 60-second route begins immediately. Collect both shards and solve both bridge pairs using matching +/− shields. Activate all four vanes, equalize every gauge, avoid moving cracks and cooling vents, and reach the exit before time runs out."
+    ];
+    return briefings[this.world.levelIndex] || briefings[0];
+  }
+
+  #getAssistantAdvice() {
+    if (this.state === "MENU") return "Start a sector and I’ll guide your next objective.";
+    if (this.state === "PAUSED") return "The game is paused. Resume when you’re ready to continue.";
+    if (this.state === "GAMEOVER") return "This attempt is over. Choose RETRY to restart the sector, or MAIN MENU to take a break.";
+    if (this.state === "LEVEL_COMPLETE") return "Sector cleared! Choose NEXT LEVEL to continue.";
+    if (this.state === "VICTORY") return "All sectors are complete. Choose PLAY AGAIN for a fresh run.";
+
+    const player = this.world.player;
+    const nearest = (items) => items.reduce((best, item) => {
+      const distance = Math.abs(item.x - player.x) + Math.abs(item.y - player.y);
+      return !best || distance < best.distance ? { item, distance } : best;
+    }, null);
+    const directionTo = (target) => {
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
+      if (dx === 0 && dy === 0) return "you’re standing on it";
+      const parts = [];
+      if (dy < 0) parts.push(`${Math.abs(dy)} tile${Math.abs(dy) === 1 ? "" : "s"} north`);
+      if (dy > 0) parts.push(`${dy} tile${dy === 1 ? "" : "s"} south`);
+      if (dx < 0) parts.push(`${Math.abs(dx)} tile${Math.abs(dx) === 1 ? "" : "s"} west`);
+      if (dx > 0) parts.push(`${dx} tile${dx === 1 ? "" : "s"} east`);
+      return parts.join(" and ");
+    };
+
+    if (this.world.levelIndex >= 2 && this.world.routeTimer < 15 && !this.world.isGateOpen()) {
+      return `Only ${Math.ceil(this.world.routeTimer)} seconds remain on the cooling route. Focus on the remaining gate requirements and avoid detours.`;
+    }
+    if (player.thermal <= 30) {
+      const brazier = nearest(this.world.braziers);
+      return brazier
+        ? `Thermal is critical (${Math.round(player.thermal)}%). Head for the nearest brazier, ${directionTo(brazier.item)}, and stand on it to reheat.`
+        : `Thermal is critical (${Math.round(player.thermal)}%). Get behind a wall or shield to shelter from the wind.`;
+    }
+
+    const shard = nearest(this.world.shards.filter((item) => !item.collected));
+    if (shard) {
+      return `Collect the remaining glaze shards. The nearest is ${directionTo(shard.item)} by map distance; navigate around walls.`;
+    }
+
+    const unstableBridge = this.world.bridges.find((bridge) => !this.world.isBridgeStable(bridge.pairId));
+    if (unstableBridge) {
+      const socket = nearest(this.world.sockets.filter((item) =>
+        item.pairId === unstableBridge.pairId &&
+        (!this.world.getShieldAt(item.x, item.y) || this.world.getShieldAt(item.x, item.y).polarity !== item.polarity)
+      ));
+      return socket
+        ? `Stabilize the bridge by pushing a ${socket.item.polarity} shield onto its matching marked socket, ${directionTo(socket.item)}.`
+        : "The bridge is unstable. Place shields on both matching-polarity sockets to secure it.";
+    }
+
+    const inactiveVane = nearest(this.world.vanes.filter((vane) => !vane.active));
+    if (inactiveVane) {
+      return `Activate the nearest anemometer vane, ${directionTo(inactiveVane.item)}. Clear any wall or shield blocking the incoming wind; click a vane to select and turn it.`;
+    }
+
+    const gauges = this.world.getTowerWindSpeeds();
+    if (!gauges.equal) {
+      return "Equalize the wind gauges: click a vane, then use E/Q (or Space) to turn it. Compare the readings in the HUD until they match.";
+    }
+
+    if (player.x !== this.world.exit.x || player.y !== this.world.exit.y) {
+      return `The mechanisms are ready. Reach the exit marked LOCK/EXIT, ${directionTo(this.world.exit)}, to finish the sector.`;
+    }
+    return "The exit is open. Step onto it to complete the sector.";
+  }
+
+  #toggleAssistant(forceOpen) {
+    const shouldOpen = typeof forceOpen === "boolean"
+      ? forceOpen
+      : this.ui.assistant.classList.contains("hidden");
+    this.ui.assistant.classList.toggle("hidden", !shouldOpen);
+    this.ui.btnGuide.setAttribute("aria-expanded", String(shouldOpen));
   }
 
   #loadSave() {
@@ -1011,7 +1126,23 @@ class Game {
       const raw = localStorage.getItem("go652_save_v1");
       if (!raw) return defaults;
       const parsed = JSON.parse(raw);
-      return { ...defaults, ...parsed, character: { ...defaults.character, ...(parsed.character || {}) } };
+      const unlockedLevel = Number.isInteger(parsed.unlockedLevel)
+        ? Math.max(1, Math.min(LEVELS.length, parsed.unlockedLevel))
+        : defaults.unlockedLevel;
+      const completedLevels = Array.isArray(parsed.completedLevels)
+        ? parsed.completedLevels.filter((level) => Number.isInteger(level) && level >= 1 && level <= LEVELS.length)
+        : defaults.completedLevels;
+      const volume = Number.isFinite(parsed.volume)
+        ? Math.max(0, Math.min(1, parsed.volume))
+        : defaults.volume;
+      return {
+        ...defaults,
+        ...parsed,
+        unlockedLevel,
+        completedLevels,
+        volume,
+        character: { ...defaults.character, ...(parsed.character || {}) }
+      };
     } catch {
       return defaults;
     }
@@ -1049,7 +1180,10 @@ class Game {
           if (this.lives > 0) {
             this.world.player.x = this.world.spawn.x;
             this.world.player.y = this.world.spawn.y;
+            this.world.player.visualX = this.world.spawn.x;
+            this.world.player.visualY = this.world.spawn.y;
             this.world.player.thermal = 100;
+            this.world.respawnProtection = 1.5;
           } else {
             this.state = "GAMEOVER";
             this.#showOverlay(
@@ -1059,6 +1193,21 @@ class Game {
               false
             );
           }
+        }
+        if (
+          this.state === "PLAYING" &&
+          this.world.levelIndex >= 2 &&
+          this.world.routeTimer <= 0 &&
+          !this.world.isGateOpen()
+        ) {
+          this.state = "GAMEOVER";
+          this.assets.playTone(130, 0.25, "sawtooth", 0.08);
+          this.#showOverlay(
+            "Cooling Route Closed",
+            "The 60-second cooling route expired before the seal was opened. Retry the sector and plan a faster route!",
+            "RETRY",
+            false
+          );
         }
       }
       this.ctx.clearRect(0, 0, this.world.cols * TILE_SIZE, this.world.rows * TILE_SIZE);

@@ -45,6 +45,7 @@
         <span id="hud-objective" class="hud-value">0/2 · LOCKED</span>
       </div>
       <div class="hud-actions">
+        <button id="btn-guide" class="hud-btn" type="button" aria-expanded="false" aria-controls="playing-assistant">GUIDE</button>
         <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
         <button id="btn-restart" class="hud-btn" type="button" title="Restart (R)">RESTART</button>
       </div>
@@ -52,6 +53,27 @@
 
     <main id="stage-wrap">
       <canvas id="game-canvas"></canvas>
+
+      <aside id="playing-assistant" class="playing-assistant hidden" aria-labelledby="assistant-title">
+        <div class="assistant-heading">
+          <div>
+            <p class="eyebrow">OBSERVATORY 652</p>
+            <h2 id="assistant-title">Kiln Guide</h2>
+          </div>
+          <button id="btn-guide-close" class="assistant-close" type="button" aria-label="Close guide">×</button>
+        </div>
+        <p id="assistant-advice" class="assistant-advice" aria-live="polite">Start a sector and I’ll guide your next objective.</p>
+        <div class="assistant-briefing">
+          <h3>Chamber briefing</h3>
+          <p id="assistant-plan"></p>
+        </div>
+        <div class="assistant-controls">
+          <p><kbd>WASD</kbd> / <kbd>↑←↓→</kbd> Move and push</p>
+          <p>Click a vane to select and turn it</p>
+          <p><kbd>E</kbd> / <kbd>Q</kbd> Turn selected vane · <kbd>P</kbd> Pause · <kbd>G</kbd> Guide</p>
+          <p>Stand on a brazier to restore heat</p>
+        </div>
+      </aside>
 
       <section id="main-menu" class="kiln-menu visible" aria-label="Main Menu">
         <div class="kiln-glow" aria-hidden="true"></div>
