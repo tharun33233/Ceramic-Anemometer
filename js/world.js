@@ -28,18 +28,19 @@ const LEVELS = [
     ]
   },
   {
-    name: "Terrace II: Crosswind",
+    name: "Level 2: Thermal Crack Kiln",
     windDir: { x: 0, y: 1, label: "SOUTH" },
-    gustStrength: 18,
+    gustStrength: 16,
     grid: [
-      "############",
-      "#P.S....G..#",
-      "#..#..##...#",
-      "#.....S..V.#",
-      "#..B..#....#",
-      "#..S..#..G.#",
-      "#.....V...E#",
-      "############"
+      "################",
+      "#P..S..#...C..G#",
+      "#..B...#..##...#",
+      "#..##..C.....V.#",
+      "#......#..B....#",
+      "#..S...#..##...#",
+      "#..C...#...S..E#",
+      "#..G...V.......#",
+      "################"
     ]
   },
   {
@@ -76,6 +77,7 @@ export class World {
     this.cols = def.grid[0].length;
 
     this.walls = new Set();
+    this.cracks = new Set();
     this.shields = [];
     this.shards = [];
     this.braziers = [];
@@ -96,6 +98,7 @@ export class World {
         const ch = def.grid[y][x];
         const key = `${x},${y}`;
         if (ch === "#") this.walls.add(key);
+        else if (ch === "C") this.cracks.add(key);
         else if (ch === "P") {
           this.player.x = x;
           this.player.y = y;
@@ -263,11 +266,11 @@ export class World {
       }
     }
 
-    const onBrazier = this.braziers.some(
-      (b) => b.x === this.player.x && b.y === this.player.y
-    );
+    const onCrack = this.cracks.has(`${this.player.x},${this.player.y}`);
     if (onBrazier) {
       this.player.thermal = Math.min(100, this.player.thermal + 28 * dt);
+    } else if (onCrack && this.gustActive) {
+      this.player.thermal = Math.max(0, this.player.thermal - (this.gustStrength + 12) * dt);
     } else if (this.isTileExposedToWind(this.player.x, this.player.y)) {
       this.player.thermal = Math.max(0, this.player.thermal - this.gustStrength * dt);
     } else {
@@ -301,6 +304,17 @@ export class World {
 
         if (this.isWall(x, y)) {
           ctx.drawImage(sprites.wall, px, py);
+        } else if (this.cracks.has(`${x},${y}`)) {
+          ctx.save();
+          ctx.strokeStyle = this.gustActive ? "#e89b3c" : "#c86d51";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px + 8, py + 10);
+          ctx.lineTo(px + 22, py + 24);
+          ctx.lineTo(px + 16, py + 36);
+          ctx.lineTo(px + 38, py + 40);
+          ctx.stroke();
+          ctx.restore();
         }
       }
     }
