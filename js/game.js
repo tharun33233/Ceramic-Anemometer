@@ -22,7 +22,22 @@ export class Game {
       overlayDesc: document.getElementById("overlay-desc"),
       btnStart: document.getElementById("btn-start"),
       btnRestart: document.getElementById("btn-restart"),
-      btnPause: document.getElementById("btn-pause")
+      btnPause: document.getElementById("btn-pause"),
+      btnMenu: document.getElementById("btn-menu"),
+      mainMenu: document.getElementById("main-menu"),
+      menuHome: document.getElementById("menu-home"),
+      menuTutorialPanel: document.getElementById("menu-tutorial-panel"),
+      menuSettingsPanel: document.getElementById("menu-settings-panel"),
+      menuExitPanel: document.getElementById("menu-exit-panel"),
+      menuPlay: document.getElementById("menu-play"),
+      menuTutorial: document.getElementById("menu-tutorial"),
+      menuSettings: document.getElementById("menu-settings"),
+      menuExit: document.getElementById("menu-exit"),
+      tutorialBack: document.getElementById("tutorial-back"),
+      settingsBack: document.getElementById("settings-back"),
+      exitReturn: document.getElementById("exit-return"),
+      settingAudio: document.getElementById("setting-audio"),
+      settingGlow: document.getElementById("setting-glow")
     };
 
     this.#bindEvents();
@@ -72,6 +87,58 @@ export class Game {
     });
 
     this.ui.btnPause.addEventListener("click", () => this.togglePause());
+
+    this.ui.btnMenu.addEventListener("click", () => {
+      this.returnToMainMenu();
+    });
+
+    this.ui.menuPlay.addEventListener("click", () => {
+      this.assets.unlockAudio();
+      this.assets.playTone(520, 0.09, "triangle", 0.08);
+      this.world.loadLevel(0);
+      this.resize();
+      this.state = "PLAYING";
+      this.ui.mainMenu.classList.remove("visible");
+      this.#hideOverlay();
+    });
+
+    this.ui.menuTutorial.addEventListener("click", () => {
+      this.assets.unlockAudio();
+      this.assets.playTone(420, 0.06, "triangle", 0.06);
+      this.#showMenuPanel(this.ui.menuTutorialPanel);
+    });
+
+    this.ui.menuSettings.addEventListener("click", () => {
+      this.assets.unlockAudio();
+      this.assets.playTone(420, 0.06, "triangle", 0.06);
+      this.#showMenuPanel(this.ui.menuSettingsPanel);
+    });
+
+    this.ui.menuExit.addEventListener("click", () => {
+      this.assets.playTone(220, 0.1, "sine", 0.06);
+      window.close();
+      this.#showMenuPanel(this.ui.menuExitPanel);
+    });
+
+    this.ui.tutorialBack.addEventListener("click", () => {
+      this.#showMenuPanel(this.ui.menuHome);
+    });
+
+    this.ui.settingsBack.addEventListener("click", () => {
+      this.#showMenuPanel(this.ui.menuHome);
+    });
+
+    this.ui.exitReturn.addEventListener("click", () => {
+      this.#showMenuPanel(this.ui.menuHome);
+    });
+
+    this.ui.settingAudio.addEventListener("change", (e) => {
+      this.assets.muted = !e.target.checked;
+    });
+
+    this.ui.settingGlow.addEventListener("change", (e) => {
+      this.ui.mainMenu.classList.toggle("no-glow", !e.target.checked);
+    });
 
     document.querySelectorAll(".dpad-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -146,6 +213,24 @@ export class Game {
     this.world.loadLevel(this.world.levelIndex);
     this.state = "PLAYING";
     this.#hideOverlay();
+  }
+
+  returnToMainMenu() {
+    this.state = "MENU";
+    this.#hideOverlay();
+    this.#showMenuPanel(this.ui.menuHome);
+    this.ui.mainMenu.classList.add("visible");
+  }
+
+  #showMenuPanel(targetPanel) {
+    [
+      this.ui.menuHome,
+      this.ui.menuTutorialPanel,
+      this.ui.menuSettingsPanel,
+      this.ui.menuExitPanel
+    ].forEach((panel) => {
+      panel.classList.toggle("hidden", panel !== targetPanel);
+    });
   }
 
   #showOverlay(title, desc, startLabel, showRestart) {

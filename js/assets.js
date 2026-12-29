@@ -6,6 +6,7 @@ export class AssetManager {
   constructor() {
     this.sprites = {};
     this.audioCtx = null;
+    this.muted = false;
   }
 
   async loadAll() {
@@ -95,7 +96,7 @@ export class AssetManager {
   }
 
   playTone(freq, duration = 0.08, type = "triangle", volume = 0.08) {
-    if (!this.audioCtx || this.audioCtx.state !== "running") return;
+    if (this.muted || !this.audioCtx || this.audioCtx.state !== "running") return;
     const now = this.audioCtx.currentTime;
     const osc = this.audioCtx.createOscillator();
     const gain = this.audioCtx.createGain();

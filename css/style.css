@@ -230,7 +230,167 @@ kbd {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
+}
+
+/* Pottery-Kiln Main Menu */
+.kiln-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 65%, rgba(200, 109, 81, 0.22), rgba(14, 17, 22, 0.94) 68%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  z-index: 5;
+}
+
+.kiln-menu.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.kiln-glow {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 155, 60, 0.28) 0%, rgba(200, 109, 81, 0.12) 45%, transparent 72%);
+  filter: blur(18px);
+  animation: kilnGlow 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.kiln-menu.no-glow .kiln-glow {
+  animation: none;
+  opacity: 0.25;
+}
+
+@keyframes kilnGlow {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.kiln-card {
+  position: relative;
+  max-width: 460px;
+  width: 100%;
+  padding: 30px 28px;
+  background: linear-gradient(180deg, rgba(35, 31, 30, 0.95), rgba(24, 26, 32, 0.97));
+  border: 1px solid rgba(232, 155, 60, 0.35);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(233, 226, 208, 0.12);
+  text-align: center;
+}
+
+.kiln-title {
+  font-size: 1.75rem;
+  color: var(--ceramic-ivory);
+  margin-bottom: 6px;
+}
+
+.kiln-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kiln-btn {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(233, 226, 208, 0.06);
+  color: var(--ceramic-ivory);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.kiln-btn:hover {
+  border-color: var(--kiln-amber);
+  background: rgba(232, 155, 60, 0.14);
+  transform: translateY(-1px);
+}
+
+.kiln-btn.primary {
+  background: linear-gradient(90deg, var(--terracotta), var(--kiln-amber));
+  color: #14171c;
+  border: none;
+}
+
+.kiln-btn.primary:hover {
+  filter: brightness(1.08);
+}
+
+.kiln-btn.danger:hover {
+  border-color: var(--terracotta);
+  color: #ffb49e;
+}
+
+.menu-panel h2 {
+  font-size: 1.15rem;
+  color: var(--kiln-amber);
+  margin-bottom: 14px;
+}
+
+.tutorial-list {
+  text-align: left;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.tutorial-list strong {
+  color: var(--ceramic-ivory);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.setting-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--kiln-amber);
+  cursor: pointer;
 }
 
 #touch-controls {
