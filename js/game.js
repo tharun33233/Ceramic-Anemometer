@@ -224,10 +224,13 @@ export class Game {
           true
         );
       } else {
+        const thermalBonus = Math.round(this.world.player.thermal) * 15;
+        const shardBonus = this.world.shards.length * 200;
+        const totalScore = thermalBonus + shardBonus;
         this.state = "VICTORY";
         this.#showOverlay(
-          "Observatory Calibrated",
-          "go652 survived all wind-swept terraces and restored the ceramic anemometer array.",
+          "Master Kiln Calibrated",
+          `go652 mastered all 4 sectors! Final Thermal: ${Math.round(this.world.player.thermal)}% (+${thermalBonus}) · Shards: ${this.world.shards.length} (+${shardBonus}) · Total Score: ${totalScore}`,
           "PLAY AGAIN",
           false
         );

@@ -622,6 +622,10 @@ export class World {
     ctx.strokeStyle = gateOpen ? "#57c4c9" : "#c86d51";
     ctx.lineWidth = 2.5;
     ctx.strokeRect(ex + 4, ey + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+    ctx.fillStyle = gateOpen ? "#57c4c9" : "#ffb49e";
+    ctx.font = "bold 8px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(gateOpen ? "EXIT" : "LOCK", ex + TILE_SIZE / 2, ey + TILE_SIZE / 2 + 3);
 
     // Player: go652 ceramic automaton with clear directional marker
     const pcx = this.player.visualX * TILE_SIZE + TILE_SIZE / 2;
